@@ -175,7 +175,8 @@ export function cracktro(text,tune=[],back=null){
  const glyphs=used.flatMap(ch=>[0,1,2,3].map(k=>ch===' '||k>2?0:[0,1,2,3,4].reduce((n,r)=>n|(FONT[ch][r*3+k]==='#'?2<<r:0),0)))
  const words=scroll.map(ch=>used.indexOf(ch)*4),wide=used.length>64
  if(wide)throw new Error('too many different letters')
- const sings=tune.length>0,g=sings?grid(tune):{steps:[]}
+ // a tune is notes, or a grid already made ({unit, factor, steps}, as grid() makes it)
+ const sings=tune.steps?tune.steps.length>0:tune.length>0,g=sings?(tune.steps?tune:grid(tune)):{steps:[]}
  const S0=glyphs.length,N0=S0+words.length,A0=N0+g.steps.length
  const data=[...glyphs,...words,...g.steps,...(back?back.cells:[]),...(back&&back.tall?Object.values(COLOURS).flatMap(v=>[...v,0]):[])]
 
