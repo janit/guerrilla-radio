@@ -728,9 +728,9 @@ pub fn make_set(c: &Config, songs: &[&[f32]], note: &[u8], flags: u8, pieces: us
         if n < dealt[j].len() {
             return Err("a song is too short for this message");
         }
-        // a text read as it comes starts with its first part twice over, so that it is not lost if the start of the
-        // song is: the first part is the one most missed, as the rest follow it in order
-        let twice = open && songs.len() == 1 && n > dealt[j].len();
+        // a single song starts with its first part twice over, so that it is not lost if the start of the song is:
+        // the first frame is the one most missed (the song is often still quiet there, or started late)
+        let twice = songs.len() == 1 && n > dealt[j].len();
         let order: Vec<u8> = if twice { [dealt[j][0]].into_iter().chain(dealt[j].iter().copied()).collect() } else { dealt[j].clone() };
         plan.extend((0..n).map(|i| (j, i, if twice && i >= order.len() { dealt[j][(i - order.len()) % dealt[j].len()] } else { order[i % order.len()] })));
     }
@@ -1885,9 +1885,6 @@ pub extern "C" fn open_parts() -> i32 {
 #[no_mangle]
 pub extern "C" fn part_len(index: i32) -> i32 {
     let Some(r) = &world().reader else { return -1 };
-    if !r.open {
-        return -1;
-    }
     r.current.and_then(|i| r.notes[i].parts.get(index as usize)).and_then(|p| p.as_ref()).map_or(-1, |p| p.len() as i32)
 }
 #[no_mangle]

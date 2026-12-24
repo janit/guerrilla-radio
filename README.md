@@ -7,7 +7,7 @@ Hide a message in a song **without changing the song**, and read it back by play
 Two pages show it:
 
 - **[Catch a broadcast on Guerrilla Radio](https://crickets.256.fi/guerrilla-radio/)** — play *Guerrilla Radio* by Rage Against the Machine from any source (YouTube, Spotify, a CD, a phone speaker across the room), press **Receive the broadcast**, and the text hidden in the page's encoder types itself in as the song plays. Its secret key is `testing123`.
-- **[A message from the thrift shop](https://crickets.256.fi/thriftshop/)** — a message that is not text: a little program, a scroller with its own tune, hidden in Macklemore & Ryan Lewis's *Thrift Shop*. It arrives in 15 pieces that fill in the cover like a jigsaw, and runs once every piece is in.
+- **[A message from the thrift shop](https://crickets.256.fi/thriftshop/)** — a message that is not text: a little program, a scroller with its own tune, hidden in Macklemore & Ryan Lewis's *Thrift Shop*. Its bytes come in over 15 pieces, and once every piece is in, the program runs in their place.
 
 **Everything runs in the browser.** Listening happens on your own device: the codec is WebAssembly and the secret key goes through the browser's own Web Crypto. Nothing is sent to a server, there are no accounts, and once loaded the pages work offline (they are installable web apps). Making a broadcast runs locally too, with `muzak.js` in a browser or in Node: see [the API](docs/api.md) and the tools below.
 
@@ -74,7 +74,7 @@ node test/hear.mjs out.muzak.wasm recording.wav secretkey   # read it back from 
 ### The pages' encoders
 
 - `guerrilla-radio/guerrilla-radio.muzak.wasm` was made with `tools/makestream.mjs` from the song, the text shown when it is received, the key `testing123` and 7 pieces.
-- `thriftshop/thriftshop.muzak.wasm` was made with `tools/makeset.mjs`: a cracktro (`tro.js`, with a background from `art.js`) in 15 pieces, sealed with the key the page carries. It was made with an earlier version of the codec, which it carries inside it, so it keeps working as the codec changes.
+- `thriftshop/thriftshop.muzak.wasm` carries a cracktro (`tro.js`, with a background from `art.js`), packed to 907 bytes, as a closed note in 15 pieces, sealed with the key the page carries. It was made with `Encoder.makeSet()` (`tools/makeset.mjs` makes such encoders from a message and a tune).
 
 The songs themselves are not in this repository.
 

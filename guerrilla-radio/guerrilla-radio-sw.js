@@ -1,6 +1,6 @@
 // Keeps the Guerrilla Radio page and everything it needs (the shared code one folder up as well), so that it opens and listens without a network.
 // The page is kept as both ./ and index.html, which are the same page. Served from the copy kept here first; each time the network is there the copy is brought up to date for the next start.
-const CACHE='guerrilla-radio-31'
+const CACHE='guerrilla-radio-32'
 const FILES=['./','index.html','guerrilla-radio-qr.svg','../muzak.js','../pack.js','guerrilla-radio.muzak.wasm','guerrilla-radio-cover.jpg','guerrilla-radio.webmanifest','guerrilla-radio-icon-192.png','guerrilla-radio-icon-512.png']
 
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())))

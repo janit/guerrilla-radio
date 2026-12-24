@@ -115,7 +115,7 @@ Put `dist/mysite/` on any static web server **over HTTPS**. Serve `.wasm` as `ap
 
 ## Messages that are more than text
 
-`thriftshop/` shows a message that is a small program, a cracktro (`tro.js`, `art.js`), sent as a closed note in pieces that fill in a jigsaw and run when complete. Make one with `tools/makeset.mjs` (see [docs/api.md](docs/api.md)). Closed notes cannot be read piece by piece, so a page for them shows progress instead of text.
+`thriftshop/` shows a message that is a small program, a cracktro (`tro.js`, `art.js`), sent as a closed note: packed small, in pieces whose bytes the page shows as they come, and run in their place when complete. Make one with `tools/makeset.mjs` (see [docs/api.md](docs/api.md)). Closed notes cannot be read piece by piece, so a page for them shows progress instead of text.
 
 ## When changing the codec
 

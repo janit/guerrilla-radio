@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-monospace,M
 main{width:min(92vw,560px);display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
 h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.02em;text-wrap:balance}
 #cols,.col{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%}
-/* on a wide screen two columns: the jigsaw, and the story with what is heard */
+/* on a wide screen two columns: the cover, and the story with its button */
 @media (min-width:900px){
  main{width:min(92vw,1100px)}
  #cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
@@ -31,7 +31,19 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
 #story p:last-child{margin:0}
 #story a{color:#b3261e;text-decoration:underline;text-underline-offset:3px}
 #story a:hover{color:var(--ink)}
-#puzzle{width:100%;aspect-ratio:1;display:block}
+/* the message's bytes, on a dark card, as they come */
+#card{width:100%;background:#15181c;color:#f1ebe3;border-radius:6px;padding:14px 16px 16px;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#card .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #c0332b;padding-bottom:6px;margin-bottom:10px;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:#e0574d}
+#view{position:relative;width:100%;aspect-ratio:5/4;overflow:hidden;border-radius:3px}
+#hex{position:absolute;inset:0;margin:0;overflow:hidden;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;overflow-wrap:anywhere;word-break:break-all;color:#cfc8bf}
+#hex[hidden]{display:none}
+#hex .gap{color:#3d4550}
+#hex .gap.now{color:#e0574d;animation:pulse 1s ease-in-out infinite alternate}
+#hex .new{color:#8fb3c9;transition:color 2s}
+#tube{position:absolute;inset:0;width:100%;height:100%;background:#000;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+#tube[hidden]{display:none}
+@keyframes pulse{from{opacity:.45}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#hex .gap.now{animation:none}}
 #spectrum{width:100%;height:90px;display:block}
 #stage{display:grid;grid-template-columns:1fr 30px;gap:12px;width:100%}
 #board{position:relative}
@@ -52,9 +64,22 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
 #forget[hidden]{display:none}
 .more{margin:0;font-size:13px;line-height:1.6;color:var(--dim)}
 .more a{color:var(--ink);text-underline-offset:3px}
-#screen{position:fixed;inset:0;background:#000;display:grid;place-items:center;cursor:pointer}
-#screen[hidden]{display:none}
-#screen canvas{width:min(100vw,125vh);height:min(80vw,100vh);image-rendering:pixelated;image-rendering:crisp-edges}
+#cover{display:block;width:100%;height:auto;aspect-ratio:1}
+/* listening, in the browser's own modal */
+dialog{width:min(94vw,620px);max-height:94vh;border:0;border-radius:10px;padding:22px 22px 18px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(15,17,20,.55)}
+dialog[open]{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+dialog .top{display:flex;justify-content:space-between;align-items:center;width:100%}
+dialog h2{margin:0;font:700 14px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em}
+dialog .x{appearance:none;border:0;background:none;font:400 28px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);cursor:pointer;padding:0 4px}
+dialog .x:hover,dialog .x:focus-visible{color:var(--brick);outline:none}
+#radio #stage{width:min(100%,calc(58vh + 42px))}
+#radio #what,#radio #status{align-self:center;text-align:center;margin:0}
+#show{appearance:none;border:0;background:#1f9d4c;color:#fff;font:700 15px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;padding:13px 34px;border-radius:999px;cursor:pointer}
+#show[hidden],#radio #forget[hidden]{display:inline-block;visibility:hidden}
+/* the buttons that come and go have their room from the start, so the modal keeps its size */
+.actions{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;min-height:46px}
+#radio #status{min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* how to listen, in three steps; the first with the song on YouTube as a QR code */
 .steps{margin:0;padding:0;list-style:none;counter-reset:step;text-align:left;width:100%;display:flex;flex-direction:column;gap:12px}
 .steps>li{counter-increment:step;display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:14px;line-height:1.55;color:#2b3036}
@@ -64,6 +89,10 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
 .song img{width:104px;height:104px;display:block;image-rendering:pixelated}
 .song a{color:#b3261e;text-underline-offset:3px;overflow-wrap:anywhere;font-size:13px}
 .more{text-align:left}
+@keyframes blink{50%{opacity:0}}
+#what.found{color:#3f7aa0;font-weight:700;letter-spacing:.2em;animation:blink 1s steps(1) infinite}
+#what.complete{color:#1f9d4c;font-weight:700;letter-spacing:.2em;animation:blink 1s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){#what.found,#what.complete{animation:none}}
 </style>
 </head>
 <body>
@@ -71,127 +100,73 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
  <h1>A message from the thrift shop</h1>
  <div id="cols">
  <div class="col">
- <div id="stage">
-  <div id="board">
-   <canvas id="puzzle" role="progressbar" aria-label="pieces of the message found" aria-valuemin="0" aria-valuenow="0"></canvas>
-  </div>
-  <div id="signal" role="meter" aria-label="signal" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="bars"></span><span class="name">SIGNAL</span></div>
- </div>
- <p id="what">not listening</p>
- <canvas id="spectrum" aria-hidden="true"></canvas>
- <p id="status" aria-live="polite">Opening…</p>
+ <img id="cover" src="thriftshop-cover.jpg" width="1000" height="1000" alt="The Thrift Shop single's cover: a crowd on bicycles in front of a brick building">
  </div>
  <div class="col">
  <section id="story">
   <p>This page has an encoder that decodes a message from an existing recorded song, in this case Macklemore &amp; Ryan Lewis's <a href="https://www.youtube.com/watch?v=QK8mJJJvaes" target="_blank" rel="noopener">Thrift Shop</a>.</p>
-  <p>The message is not text but a little program: a scroller with its own tune. It comes in pieces, and each piece found brings a piece of the cover to life. When every piece is in, the program runs.</p>
+  <p>The message is not text but a little program: a scroller with its own tune. It comes in pieces, and its bytes fill in as each piece is found. When every piece is in, the program runs.</p>
  </section>
  <ol class="steps">
   <li><div>Play the song from your favourite streaming service, or on YouTube, for example:
    <div class="song"><a href="https://www.youtube.com/watch?v=QK8mJJJvaes" target="_blank" rel="noopener"><img src="thriftshop-qr.svg" width="104" height="104" alt="QR code for Thrift Shop on YouTube"></a><a href="https://www.youtube.com/watch?v=QK8mJJJvaes" target="_blank" rel="noopener">youtube.com/watch?v=QK8mJJJvaes</a></div></div></li>
   <li><div>Press <b>Listen</b> and allow access to the microphone.</div></li>
-  <li><div>Play the song from the start, and watch the pieces come in. Once the cover is complete, the message plays.</div></li>
+  <li><div>Play the song from the start, and watch the bytes come in. Once every piece is in, the message plays.</div></li>
  </ol>
  <button id="go" disabled>LISTEN</button>
- <button id="forget" hidden>forget the pieces found and start over</button>
  <p class="more"><a href="https://github.com/janit/guerrilla-radio/blob/main/docs/how-it-works.md" target="_blank" rel="noopener">How does this work?</a> · For a message that streams in as text, <a href="../guerrilla-radio/">catch a broadcast on Guerrilla Radio</a>. · <a href="https://github.com/janit/guerrilla-radio" target="_blank" rel="noopener">The code on GitHub</a></p>
  </div>
  </div>
 </main>
-<div id="screen" hidden role="dialog" aria-label="The message"><canvas id="tube" width="320" height="256"></canvas></div>
+<dialog id="radio" aria-labelledby="radio-name">
+ <div class="top"><h2 id="radio-name">RECEIVING</h2><button class="x" id="close" aria-label="Close and stop listening">×</button></div>
+ <div id="stage">
+  <div id="card"><div class="head"><span>THRIFT SHOP</span><span id="count">0 BYTES</span></div><div id="view"><p id="hex" role="progressbar" aria-label="pieces of the message found" aria-valuemin="0" aria-valuenow="0"></p><canvas id="tube" width="320" height="256" hidden aria-label="The message, running"></canvas></div></div>
+  <div id="signal" role="meter" aria-label="signal" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="bars"></span><span class="name">SIGNAL</span></div>
+ </div>
+ <p id="what">not listening</p>
+ <canvas id="spectrum" aria-hidden="true"></canvas>
+ <p id="status" aria-live="polite">Opening…</p>
+ <div class="actions"><button id="show" hidden>SHOW THE MESSAGE</button><button id="forget" hidden>forget the pieces found and start over</button></div>
+</dialog>
 <script type="module">
 import {Encoder,unwrap,RATE,resampler} from '../muzak.js'
 import {runnable,show} from '../tro.js'
 
 // This page is for one song and one message, and opens its encoder with its keyword: the song is the lock.
 // The pieces found are kept in this browser, so the song can be heard bit by bit, over as many tries as it takes.
-const FILE='thriftshop.muzak.wasm',KEYWORD='fromthebottomofmyheartisaluteyou',COVER='thriftshop-cover.jpg'
+const FILE='thriftshop.muzak.wasm',KEYWORD='fromthebottomofmyheartisaluteyou'
 const $=id=>document.getElementById(id),go=$('go')
 const say=(text,bad)=>{$('status').textContent=text;$('status').classList.toggle('bad',!!bad)}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let encoder=null,ear=null,session=null,program=null,showing=null,store=''
 
-// ---------------------------------------------------------------- the puzzle: the cover, one piece per part
-const puzzle={
- cols:5,rows:3,n:0,got:[],now:[],arrived:[],image:null,
- setup(n,image){
-  this.image=image
-  // the same cover in black and white, for the places of the pieces still missing
-  const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight
-  const x=c.getContext('2d');x.drawImage(image,0,0)
-  const d=x.getImageData(0,0,c.width,c.height),v=d.data
-  for(let i=0;i<v.length;i+=4){const y=.2126*v[i]+.7152*v[i+1]+.0722*v[i+2];v[i]=v[i+1]=v[i+2]=y}
-  x.putImageData(d,0,0);this.grey=c
-  // a grid with no empty places, as near square as that allows
-  let rows=Math.floor(Math.sqrt(n));while(n%rows)rows--
-  if(rows===1&&n>3){rows=Math.ceil(Math.sqrt(n))}
-  this.rows=rows;this.cols=Math.ceil(n/rows);this.n=n
-  this.got=Array(n).fill(false);this.arrived=Array(n).fill(0)
-  // which way each tab between two pieces points, the same every time
-  let seed=7
-  const flip=()=>((seed=(seed*1103515245+12345)>>>0)>>>16&1)?1:-1
-  this.across=Array.from({length:this.rows},()=>Array.from({length:this.cols},flip))
-  this.down=Array.from({length:this.rows},()=>Array.from({length:this.cols},flip))
- },
- set(parts,now){
+// ---------------------------------------------------------------- the bytes: each piece of the message as it comes
+// A piece not heard yet shows as dots, as long as a piece is; the one the song is on now pulses. The bytes are the
+// message packed, so they read as nothing until every piece is in and the page unpacks them.
+const tape={
+ n:0,got:[],now:-1,fresh:new Map(),size:63,
+ setup(n){this.n=n;this.got=Array(n).fill(null);this.fresh.clear();this.draw()},
+ set(bytes,now){
   const t=performance.now()
-  this.got=this.got.map((g,i)=>{const p=!!parts[i];if(p&&!g)this.arrived[i]=t;return p})
+  bytes.forEach((b,i)=>{if(b&&!this.got[i]){this.got[i]=b;this.fresh.set(i,t)}})
   this.now=now
-  $('puzzle').setAttribute('aria-valuemax',this.n)
-  $('puzzle').setAttribute('aria-valuenow',this.got.filter(Boolean).length)
+  this.draw()
  },
- // one side of a piece from (x0,y0) to (x1,y1); (ox,oy): which way and how far its tab stands out, 0 for none
- side(p,x0,y0,x1,y1,ox,oy){
-  if(!ox&&!oy)return p.lineTo(x1,y1)
-  const P=(u,v)=>[x0+(x1-x0)*u+ox*v,y0+(y1-y0)*u+oy*v]
-  p.lineTo(...P(.36,0))
-  p.bezierCurveTo(...P(.40,0),...P(.31,1),...P(.5,1))
-  p.bezierCurveTo(...P(.69,1),...P(.60,0),...P(.64,0))
-  p.lineTo(x1,y1)
- },
- shape(i,w,h){
-  const r=Math.floor(i/this.cols),c=i%this.cols,x=c*w,y=r*h,t=Math.min(w,h)*.2,p=new Path2D()
-  const top=r>0?this.down[r][c]*t:0,bottom=r<this.rows-1?this.down[r+1][c]*t:0
-  const left=c>0?this.across[r][c]*t:0,right=c<this.cols-1?this.across[r][c+1]*t:0
-  p.moveTo(x,y)
-  this.side(p,x,y,x+w,y,0,top)
-  this.side(p,x+w,y,x+w,y+h,right,0)
-  this.side(p,x+w,y+h,x,y+h,0,bottom)
-  this.side(p,x,y+h,x,y,left,0)
-  p.closePath()
-  return p
- },
- draw(t){
-  const cv=$('puzzle'),g=cv.getContext('2d'),dpr=devicePixelRatio||1,W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr)
-  if(!W||!H)return
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  g.clearRect(0,0,W,H)
-  if(!this.n)return
-  const w=W/this.cols,h=H/this.rows
-  // the places still empty first, so that the tabs of pieces in place lie over them
-  for(const pass of [0,1])for(let i=0;i<this.n;i++){
-   if(this.got[i]!==!!pass)continue
-   const p=this.shape(i,w,h),r=Math.floor(i/this.cols),c=i%this.cols,cx=(c+.5)*w,cy=(r+.5)*h
-   g.save()
-   if(this.got[i]){
-    // a piece found turns from the faint black and white to full colour
-    const age=reduced?1:Math.min(1,(t-this.arrived[i])/900),ease=1-(1-age)**3,s=1+.08*Math.sin(Math.PI*ease)
-    g.translate(cx,cy);g.scale(s,s);g.translate(-cx,-cy)
-    g.save();g.clip(p)
-    g.globalAlpha=.3+.7*ease;g.drawImage(this.grey,0,0,W,H)
-    g.globalAlpha=ease;g.drawImage(this.image,0,0,W,H)
-    g.restore()
-    g.strokeStyle=`rgba(255,255,255,${.6*ease})`;g.lineWidth=1.2*dpr;g.stroke(p)
-   }else{
-    const here=this.now.includes(i)
-    g.save();g.clip(p);g.globalAlpha=.3;g.drawImage(this.grey,0,0,W,H);g.restore()
-    g.strokeStyle=here?`rgba(196,87,60,${reduced?.9:.55+.4*Math.sin(t/180)})`:'rgba(21,24,28,.16)'
-    g.lineWidth=(here?3:1)*dpr;g.stroke(p)
-   }
-   g.restore()
-  }
+ draw(){
+  const box=$('hex'),t=performance.now(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')
+  box.replaceChildren(...this.got.map((b,i)=>{
+   const span=document.createElement('span')
+   if(b){span.textContent=hex(b);if(t-(this.fresh.get(i)||0)<2500)span.className='new'}
+   else{span.textContent='·'.repeat(this.size*2);span.className=i===this.now?'gap now':'gap'}
+   return span
+  }).flatMap((x,i)=>i?[document.createTextNode(' '),x]:[x]))
+  const have=this.got.filter(Boolean),bytes=have.reduce((n,b)=>n+b.length,0)
+  $('count').textContent=`${have.length}/${this.n} PIECES · ${bytes} BYTES`
+  box.setAttribute('aria-valuemax',this.n);box.setAttribute('aria-valuenow',have.length)
  },
 }
+setInterval(()=>{if(tape.fresh.size)tape.draw()},1000)
 
 // ---------------------------------------------------------------- the spectrum, 30 Hz to 16 kHz
 // The codec listens between 400 Hz and 8 kHz: that part is drawn in colour
@@ -226,7 +201,7 @@ const spectrum={
  },
 }
 
-requestAnimationFrame(function frame(t){puzzle.draw(t);spectrum.draw();requestAnimationFrame(frame)})
+requestAnimationFrame(function frame(t){spectrum.draw();requestAnimationFrame(frame)})
 
 // ---------------------------------------------------------------- the signal: whether the song is heard, between the pieces
 // Before a piece is read: how much of what is heard stands out as the start of a frame of the song. Once one has
@@ -241,12 +216,18 @@ const meter={
   const lit=Math.round(Math.max(0,Math.min(1,level))*this.bars.length)
   this.bars.forEach((b,i)=>{b.classList.toggle('on',i<lit);b.style.setProperty('--c',colour)})
   $('what').textContent=text
+  $('what').classList.toggle('found',text==='CARRIER FOUND')
   $('signal').setAttribute('aria-valuenow',level.toFixed(2));$('signal').setAttribute('aria-valuetext',text)
  },
- idle(){this.show(0,'','not listening')},
+ idle(){if(program)return this.complete();this.show(0,'','not listening')},
+ // the whole message is in: every bar lit green, and the line under it blinks
+ complete(){this.show(1,'#1f9d4c','TRANSMISSION COMPLETE');$('what').classList.add('complete')},
  heard(state,seconds){
-  if(state.signal>=0)return this.show(state.signal,'#8fb3c9',state.signal>.3?'locked on the song: reading it':'locked on the song, but faintly')
-  if(seconds<encoder.frameSeconds+1)return this.show(seconds/(encoder.frameSeconds+1),'#9aa1a9',`filling the ear: ${Math.ceil(encoder.frameSeconds+1-seconds)} s`)
+  if(state.signal>=0)return this.show(state.signal,'#3f7aa0',state.signal>.3?'locked on the song: reading it':'locked on the song, but faintly')
+  // the song's opening says it is there long before the first piece of the message comes
+  if(state.pinged&&state.place<0)return this.show(.5,'#3f7aa0','CARRIER FOUND')
+  if(state.ping>=0&&seconds<25)return this.show(state.ping,'#9aa3ad','tuning in…')
+  if(seconds<encoder.frameSeconds+1)return this.show(seconds/(encoder.frameSeconds+1),'#9aa3ad',`filling the ear: ${Math.ceil(encoder.frameSeconds+1-seconds)} s`)
   const s=state.searching
   this.show(s,'#c4573c',s>=.75?'hears the song: a piece should come soon':s>=.45?'hears something like the song':'searching: the song is not heard')
  },
@@ -259,17 +240,19 @@ function save(){
  try{if(b)localStorage.setItem(store,btoa(String.fromCharCode(...b)))}catch{}
 }
 function update(state){
- puzzle.set(state.parts,state.level>0&&state.place>=0?[state.place%puzzle.n]:[])
+ // the piece the song is on: the first goes twice at the start, then all of them in order, round and round
+ const at=state.place<0||!state.level?-1:state.place<2?0:(state.place-1)%tape.n
+ tape.set(ear.bytes(),at)
  $('forget').hidden=!state.have&&!program
 }
 
 async function open(){
  if(!window.isSecureContext||!crypto.subtle)throw new Error('this page needs to be opened on this computer or over https')
- const [bytes,image]=await Promise.all([fetch(FILE).then(r=>r.arrayBuffer()),new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('the cover did not load'));i.src=COVER})])
+ const bytes=await fetch(FILE).then(r=>r.arrayBuffer())
  const e=await Encoder.open(new Uint8Array(bytes))
  if(!await e.unlock(KEYWORD))throw new Error('the encoder does not open')
  encoder=e;ear=e.listener();store='muzak pieces '+await e.mark()
- puzzle.setup(e.parts,image)
+ tape.setup(e.parts)
  let kept=null
  try{kept=localStorage.getItem(store)}catch{}
  if(kept)try{ear.restore(Uint8Array.from(atob(kept),c=>c.charCodeAt(0)))}catch{}
@@ -277,49 +260,62 @@ async function open(){
  update(state)
  go.disabled=false
  if(state.note)return done(state)
- say(state.have?`${state.have} of ${state.count} pieces found so far. Press listen and play the song to find the rest.`:'Press listen, then play the song.')
+ say(state.have?`${state.have} of ${state.count} pieces found so far.`:'')
 }
 
 async function done(state){
  const found=await unwrap(state.note,state.flags,KEYWORD,encoder.settings)
  if(!found.program)return say('The message is whole, but it is not the one this page expects.',true)
  program=found.program
+ meter.complete()
  $('forget').hidden=false
  $('forget').textContent='forget all the pieces and start over'
- go.textContent='SHOW IT'
+ go.textContent='SEE THE MESSAGE';$('show').hidden=false
  say('Every piece is here. The message is whole.')
 }
 
+// the program runs in the card, in place of its bytes; a click on it, or closing, puts the bytes back
 function screen(){
  const run=runnable(program)
  if(run instanceof Error)return say('The message is here, but this browser cannot run it.',true)
- $('screen').hidden=false
+ if(showing)showing.stop()
+ $('hex').hidden=true;$('tube').hidden=false
  showing=show(run,$('tube'))
 }
-function closeScreen(){if(showing)showing.stop();showing=null;$('screen').hidden=true;go.focus()}
-$('screen').onclick=closeScreen
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('screen').hidden)closeScreen()})
+function closeScreen(){if(showing)showing.stop();showing=null;$('tube').hidden=true;$('hex').hidden=false}
+$('tube').onclick=closeScreen
 
 $('forget').onclick=()=>{
  if(session)session.stop()
  try{localStorage.removeItem(store)}catch{}
  if(showing)closeScreen()
  program=null
- go.textContent='LISTEN'
+ $('what').classList.remove('complete');meter.idle()
+ go.textContent='LISTEN';$('show').hidden=true
  $('forget').textContent='forget the pieces found and start over'
  ear=encoder.listener()
  update(ear.feed(new Float32Array(0)))
- say('Forgotten. Press listen, then play the song.')
+ say('Forgotten.')
+ start()
 }
 
-go.onclick=()=>{
- if(program)return screen()
- if(session)return session.stop('Stopped. The pieces found are kept: press listen to go on.')
- // the sound has to be started in the tap itself, or Safari keeps it paused
+const radio=$('radio')
+// the button opens the listening; it starts at once, while the tap still counts as one (Safari needs that)
+function start(){
+ if(session)return
  let ctx
  try{ctx=new AudioContext();ctx.resume()}catch(e){return say('Could not listen: this browser has no Web Audio ('+e.message+')',true)}
  listen(ctx).catch(e=>{if(session)session.stop();else ctx.close();say('Could not listen: '+(e.name==='NotAllowedError'?'the microphone was not allowed. Allow it for this site in the browser\'s settings.':(e.name||'')+' '+e.message),true)})
 }
+go.onclick=()=>{
+ radio.showModal()
+ if(program){say('Every piece is here. The message is whole.');return screen()}
+ start()
+}
+$('show').onclick=()=>screen()
+$('close').onclick=()=>radio.close()
+// closing it, any way, stops the listening; the pieces found are kept
+radio.addEventListener('close',()=>{if(session)session.stop();closeScreen()})
 
 async function listen(ctx){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('this browser gives no microphone here')
@@ -339,8 +335,7 @@ async function listen(ctx){
  let heard=0,loud=0,timer=null,have=-1
  tap.port.onmessage=e=>waiting.push(e.data)
  mic.connect(tap);mic.connect(look);spectrum.follow(look)
- session={stop(text){clearInterval(timer);spectrum.rest();mic.disconnect();tap.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close();session=null;meter.idle();go.classList.remove('on');go.textContent='LISTEN';puzzle.now=[];if(text)say(text)}}
- go.classList.add('on');go.textContent='STOP'
+ session={stop(text){clearInterval(timer);spectrum.rest();mic.disconnect();tap.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close();session=null;meter.idle();tape.now=-1;tape.draw();if(text)say(text)}}
  say('Listening… play the song.')
  timer=setInterval(async()=>{
   if(!waiting.length||!session)return

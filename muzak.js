@@ -205,6 +205,11 @@ export class Encoder{
     if(!f.open_parts||!f.open_parts())return null
     return Array.from({length:f.heard(2)},(_,i)=>{const n=f.part_len(i);return n<0?null:new Uint8Array(f.memory.buffer,f.part(i),n).slice()})
    },
+   // the bytes of every part heard so far, as they travel (null for a part not here); a closed note's parts are
+   // its packed bytes, which mean something only together, but show how much has come
+   bytes(){
+    return Array.from({length:f.heard(2)},(_,i)=>{const n=f.part_len(i);return n<0?null:new Uint8Array(f.memory.buffer,f.part(i),n).slice()})
+   },
    // What has been heard of the note, to keep and give back to a later listener (codecs from version 4 on;
    // older ones keep nothing)
    keep:()=>{

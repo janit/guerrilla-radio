@@ -38,6 +38,8 @@ Then `await unwrap(state.note, state.flags, key, encoder.settings)` gives `{text
 
 For an **open** encoder (each part readable as it is heard), `ear.pieces()` returns each part's bytes as they were in the note, or `null` while a part is missing. The first part starts with the note's kind byte (`t` for text); the last ends in the note's 4-byte CRC-32.
 
+`ear.bytes()` returns the bytes of every part heard so far, for any encoder (`null` for a part not here). A closed note's parts are its packed bytes: they mean something only together, but show how much has come.
+
 `ear.keep()` returns what has been heard so far as bytes, and `ear.restore(bytes)` gives it to a new listener, so listening can go on over several plays of the song.
 
 Browsers record at their own rate: `resampler(ctx.sampleRate, RATE)` returns a function that converts block by block. `mixDown(channels)` averages channels to mono.
