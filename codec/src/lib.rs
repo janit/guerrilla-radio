@@ -732,7 +732,10 @@ pub fn make_set(c: &Config, songs: &[&[f32]], note: &[u8], flags: u8, pieces: us
         // the first frame is the one most missed (the song is often still quiet there, or started late)
         let twice = songs.len() == 1 && n > dealt[j].len();
         let order: Vec<u8> = if twice { [dealt[j][0]].into_iter().chain(dealt[j].iter().copied()).collect() } else { dealt[j].clone() };
-        plan.extend((0..n).map(|i| (j, i, if twice && i >= order.len() { dealt[j][(i - order.len()) % dealt[j].len()] } else { order[i % order.len()] })));
+        // after the first round the parts go round again from the last one backwards: the last part, which came only
+        // once and late, gets the next frame, and the first, which came twice, waits the longest
+        let back = |i: usize| dealt[j][dealt[j].len() - 1 - (i - order.len()) % dealt[j].len()];
+        plan.extend((0..n).map(|i| (j, i, if twice && i >= order.len() { back(i) } else { order[i % order.len()] })));
     }
     let frames = plan.len();
     if frames > 65535 {

@@ -35,8 +35,9 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
 #card{width:100%;background:#15181c;color:#f1ebe3;border-radius:6px;padding:14px 16px 16px;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 #card .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #c0332b;padding-bottom:6px;margin-bottom:10px;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:#e0574d}
 #view{position:relative;width:100%;aspect-ratio:5/4;overflow:hidden;border-radius:3px}
-#hex{position:absolute;inset:0;margin:0;overflow:hidden;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;overflow-wrap:anywhere;word-break:break-all;color:#cfc8bf}
+#hex{position:absolute;inset:0;margin:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;overflow-wrap:anywhere;word-break:break-all;color:#cfc8bf}
 #hex[hidden]{display:none}
+#hex>div{flex:none}
 #hex .gap{color:#3d4550}
 #hex .gap.now{color:#e0574d;animation:pulse 1s ease-in-out infinite alternate}
 #hex .new{color:#8fb3c9;transition:color 2s}
@@ -142,28 +143,33 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let encoder=null,ear=null,session=null,program=null,showing=null,store=''
 
 // ---------------------------------------------------------------- the bytes: each piece of the message as it comes
-// A piece not heard yet shows as dots, as long as a piece is; the one the song is on now pulses. The bytes are the
-// message packed, so they read as nothing until every piece is in and the page unpacks them.
+// Like a terminal: the pieces in the order they came, the newest at the bottom, the oldest going off the top; under
+// them, as dots, the piece the song is on now. The bytes are the message packed, so they read as nothing until every
+// piece is in and the page unpacks them.
 const tape={
- n:0,got:[],now:-1,fresh:new Map(),size:63,
- setup(n){this.n=n;this.got=Array(n).fill(null);this.fresh.clear();this.draw()},
+ n:0,got:[],order:[],now:-1,fresh:new Map(),size:63,
+ setup(n){this.n=n;this.got=Array(n).fill(null);this.order=[];this.fresh.clear();this.now=-1;this.draw()},
  set(bytes,now){
   const t=performance.now()
-  bytes.forEach((b,i)=>{if(b&&!this.got[i]){this.got[i]=b;this.fresh.set(i,t)}})
+  bytes.forEach((b,i)=>{if(b&&!this.got[i]){this.got[i]=b;this.order.push(i);this.fresh.set(i,t)}})
   this.now=now
   this.draw()
  },
  draw(){
   const box=$('hex'),t=performance.now(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')
-  box.replaceChildren(...this.got.map((b,i)=>{
-   const span=document.createElement('span')
-   if(b){span.textContent=hex(b);if(t-(this.fresh.get(i)||0)<2500)span.className='new'}
-   else{span.textContent='·'.repeat(this.size*2);span.className=i===this.now?'gap now':'gap'}
-   return span
-  }).flatMap((x,i)=>i?[document.createTextNode(' '),x]:[x]))
-  const have=this.got.filter(Boolean),bytes=have.reduce((n,b)=>n+b.length,0)
-  $('count').textContent=`${have.length}/${this.n} PIECES · ${bytes} BYTES`
-  box.setAttribute('aria-valuemax',this.n);box.setAttribute('aria-valuenow',have.length)
+  const lines=document.createElement('div'),parts=[]
+  for(const i of this.order){
+   const span=document.createElement('span');span.textContent=hex(this.got[i])
+   if(t-(this.fresh.get(i)||0)<2500)span.className='new'
+   parts.push(span)
+  }
+  const have=this.order.length
+  if(have<this.n){const span=document.createElement('span');span.textContent='·'.repeat(this.size*2);span.className=this.now>=0&&!this.got[this.now]?'gap now':'gap';parts.push(span)}
+  lines.append(...parts.flatMap((x,i)=>i?[document.createTextNode(' '),x]:[x]))
+  box.replaceChildren(lines)
+  const bytes=this.order.reduce((n,i)=>n+this.got[i].length,0)
+  $('count').textContent=`${have}/${this.n} PIECES · ${bytes} BYTES`
+  box.setAttribute('aria-valuemax',this.n);box.setAttribute('aria-valuenow',have)
  },
 }
 setInterval(()=>{if(tape.fresh.size)tape.draw()},1000)
@@ -288,12 +294,13 @@ $('tube').onclick=closeScreen
 $('forget').onclick=()=>{
  if(session)session.stop()
  try{localStorage.removeItem(store)}catch{}
- if(showing)closeScreen()
+ closeScreen()
  program=null
  $('what').classList.remove('complete');meter.idle()
  go.textContent='LISTEN';$('show').hidden=true
  $('forget').textContent='forget the pieces found and start over'
  ear=encoder.listener()
+ tape.setup(encoder.parts)
  update(ear.feed(new Float32Array(0)))
  say('Forgotten.')
  start()
