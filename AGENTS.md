@@ -79,7 +79,7 @@ Then change, in `mysite/index.html`:
 | the card's heading | `<div class="head">` inside `#card` |
 | the service worker's name | `navigator.serviceWorker.register('…')` at the end |
 | the three steps, with the song's link and QR code | `<ol class="steps">` |
-| "How does this work?" | `<section id="how">` at the end of the page: it describes the codec, and mostly stays; check the parts that name the song |
+| "How does this work?" | links to `docs/how-it-works.md` on GitHub; point it at your own copy if you fork |
 
 In `mysite-sw.js`: give `CACHE` a new name (`mysite-1`; **raise the number on every change you publish**, or visitors keep the old copy), and list the page's own files in `FILES`. In `mysite.webmanifest`: `name`, `short_name` and the icon file names.
 

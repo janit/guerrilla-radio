@@ -1,6 +1,6 @@
 // Keeps the Thrift Shop page and everything it needs, so that it opens and listens without a network.
 // The page is kept as both ./ and index.html, which are the same page; the shared code is one folder up. Served from the copy kept here first; each time the network is there the copy is brought up to date for the next start.
-const CACHE='thriftshop-6'
+const CACHE='thriftshop-7'
 const FILES=['./','index.html','thriftshop-qr.svg','../muzak.js','../pack.js','../tro.js','../art.js','thriftshop.muzak.wasm','thriftshop-cover.jpg','thriftshop.webmanifest','thriftshop-icon-192.png','thriftshop-icon-512.png']
 
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())))

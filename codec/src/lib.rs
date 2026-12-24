@@ -927,6 +927,9 @@ pub struct Reader {
     pub ping_level: f64,
     pub pinged: bool,
     ping_at: usize,
+    /// frames found that did not open alone: what each said bit by bit with its scrambling taken off, the answers the
+    /// song gave for it and how hard it pulled; the two best of each frame
+    held: Vec<Vec<(Vec<f64>, Vec<bool>, f64)>>,
 }
 
 impl Reader {
@@ -1062,6 +1065,7 @@ impl Reader {
             ping_level: 0.0,
             pinged: false,
             ping_at: 0,
+            held: vec![Vec::new(); frames],
         })
     }
     /// What symbol `sym` of frame `k` says when it is heard as `d`: one value for each of its bits
@@ -1388,6 +1392,72 @@ impl Reader {
         }
         found
     }
+    /// A frame that did not open alone, read together with the other frames heard that carry the same part: each
+    /// frame's scrambling is taken off what it said (the code is linear, so that is a turn of signs), and what they
+    /// said is added up bit by bit before it is decoded. Noise that sank each of them alone often does not sink the sum.
+    fn together(&mut self, q: usize, first: usize, k: usize, speed: f64, coded: &[f64], pull: f64) -> Option<Vec<u8>> {
+        let c = self.c;
+        let level = self.heard_levels(q, first, speed)?;
+        let wins = c.key_wins();
+        let answers: Vec<bool> = self.questions[k].iter().map(|&[b, x, y]| level[b as usize * wins + x as usize] > level[b as usize * wins + y as usize]).collect();
+        let mut bits: Vec<u8> = scramble(&c, k, &answers).iter().flat_map(|b| (0..8).rev().map(move |i| (b >> i) & 1)).collect();
+        bits.extend([0u8; CONV_K - 1]);
+        let mine: Vec<f64> = coded.iter().zip(conv_encode(&bits)).map(|(v, s)| if s == 1 { -v } else { *v }).collect();
+        let adds_up = |sum: &[f64]| -> Option<Vec<u8>> {
+            let bits = viterbi(sum);
+            let mut body = vec![0u8; c.body];
+            for i in 0..c.body * 8 {
+                body[i >> 3] |= bits[i] << (7 - (i & 7));
+            }
+            if crc16(&body[..c.body - 2]) != (body[c.body - 2] as u16) << 8 | body[c.body - 1] as u16 {
+                return None;
+            }
+            let (size, index, count) = ((body[0] & 63) as usize, body[1] as usize, body[2] as usize);
+            (size > 0 && size <= c.data() && count == self.parts && index == self.plan[k] as usize).then_some(body)
+        };
+        let others: Vec<usize> = (0..self.frames).filter(|&j| j != k && self.plan[j] == self.plan[k] && !self.held[j].is_empty()).collect();
+        let mut found = None;
+        // with each one of them, then with the best of every one
+        'all: for &j in &others {
+            for h in &self.held[j] {
+                let sum: Vec<f64> = mine.iter().zip(&h.0).map(|(a, b)| a + b).collect();
+                if let Some(body) = adds_up(&sum) {
+                    found = Some((body, vec![(j, h.1.clone())]));
+                    break 'all;
+                }
+            }
+        }
+        if found.is_none() && others.len() > 1 {
+            let mut sum = mine.clone();
+            for &j in &others {
+                for (a, b) in sum.iter_mut().zip(&self.held[j][0].0) {
+                    *a += b;
+                }
+            }
+            if let Some(body) = adds_up(&sum) {
+                found = Some((body, others.iter().map(|&j| (j, self.held[j][0].1.clone())).collect()));
+            }
+        }
+        match found {
+            Some((body, with)) => {
+                // the frame added up, so the answers heard for each of them were the song's
+                for (j, a) in with {
+                    self.answers[j] = Some(a);
+                    self.held[j].clear();
+                }
+                self.answers[k] = Some(answers);
+                self.held[k].clear();
+                Some(body)
+            }
+            None => {
+                let held = &mut self.held[k];
+                held.push((mine, answers, pull));
+                held.sort_by(|a, b| b.2.total_cmp(&a.2));
+                held.truncate(2);
+                None
+            }
+        }
+    }
     fn read(&mut self, q: usize, first: usize, k: usize, soft: &[f64], score: f64, speed: f64, pull: f64) {
         let c = self.c;
         let from = c.sync_syms * c.pat;
@@ -1398,7 +1468,7 @@ impl Reader {
             scrambled[i >> 3] |= bits[i] << (7 - (i & 7));
         }
         // the frame must add up and be the one the score has at this place in the song
-        let Some(body) = self.unscramble(q, first, k, speed, &scrambled) else {
+        let Some(body) = self.unscramble(q, first, k, speed, &scrambled).or_else(|| self.together(q, first, k, speed, &coded, pull)) else {
             if score >= SYNC_LEAST {
                 self.garbled += 1;
             }

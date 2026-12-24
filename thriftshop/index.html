@@ -35,19 +35,18 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
 #spectrum{width:100%;height:90px;display:block}
 #stage{display:grid;grid-template-columns:1fr 30px;gap:12px;width:100%}
 #board{position:relative}
-#board #go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 30px rgba(0,0,0,.18)}
-#board #go.on{background:rgba(196,87,60,.92)}
 #signal{display:flex;flex-direction:column;align-items:center;gap:8px}
 #signal .name{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;letter-spacing:.25em;color:var(--dim)}
 #signal .bars{flex:1;display:flex;flex-direction:column-reverse;gap:3px;width:100%}
 #signal .bars i{flex:1;align-self:center;width:calc(35% + var(--h)*65%);background:var(--off);border-radius:2px;transition:background .25s}
 #signal .bars i.on{background:var(--c)}
-#what{margin:0;font-size:13px;color:var(--dim);min-height:1.5em}
-#go{appearance:none;border:2px solid var(--ink);background:transparent;color:var(--ink);font:700 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;padding:15px 44px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
-#go:hover:not(:disabled),#go:focus-visible{background:var(--ink);color:#fff;outline:none}
+#what{margin:-8px 0 0;align-self:flex-start;font-size:13px;color:var(--dim);min-height:1.5em}
+#go{appearance:none;border:0;background:#d7261e;color:#fff;font:700 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;padding:17px 46px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(215,38,30,.35);transition:background .2s,transform .2s,box-shadow .2s}
+#go:hover:not(:disabled),#go:focus-visible{background:#b01c15;transform:translateY(-1px);box-shadow:0 12px 30px rgba(215,38,30,.45);outline:none}
+#go:focus-visible{outline:3px solid #15181c;outline-offset:3px}
+#go.on{background:#15181c;box-shadow:none}
 #go:disabled{opacity:.4;cursor:default}
-#go.on{background:var(--brick);border-color:var(--brick);color:#fff}
-#status{margin:0;min-height:1.5em;color:#2b3036}
+#status{margin:0;align-self:flex-start;text-align:left;min-height:1.5em;color:#2b3036}
 #status.bad{color:#b3261e}
 #forget{appearance:none;background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0}
 #forget[hidden]{display:none}
@@ -75,10 +74,12 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
  <div id="stage">
   <div id="board">
    <canvas id="puzzle" role="progressbar" aria-label="pieces of the message found" aria-valuemin="0" aria-valuenow="0"></canvas>
-   <button id="go" disabled>LISTEN</button>
   </div>
   <div id="signal" role="meter" aria-label="signal" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="bars"></span><span class="name">SIGNAL</span></div>
  </div>
+ <p id="what">not listening</p>
+ <canvas id="spectrum" aria-hidden="true"></canvas>
+ <p id="status" aria-live="polite">Opening…</p>
  </div>
  <div class="col">
  <section id="story">
@@ -91,11 +92,9 @@ h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,mon
   <li><div>Press <b>Listen</b> and allow access to the microphone.</div></li>
   <li><div>Play the song from the start, and watch the pieces come in. Once the cover is complete, the message plays.</div></li>
  </ol>
- <p id="what">not listening</p>
- <canvas id="spectrum" aria-hidden="true"></canvas>
- <p id="status" aria-live="polite">Opening…</p>
+ <button id="go" disabled>LISTEN</button>
  <button id="forget" hidden>forget the pieces found and start over</button>
- <p class="more"><a href="../guerrilla-radio/#how">How does this work?</a> · For a message that streams in as text, <a href="../guerrilla-radio/">catch a broadcast on Guerrilla Radio</a>. · <a href="https://github.com/janit/guerrilla-radio" target="_blank" rel="noopener">The code on GitHub</a></p>
+ <p class="more"><a href="https://github.com/janit/guerrilla-radio/blob/main/docs/how-it-works.md" target="_blank" rel="noopener">How does this work?</a> · For a message that streams in as text, <a href="../guerrilla-radio/">catch a broadcast on Guerrilla Radio</a>. · <a href="https://github.com/janit/guerrilla-radio" target="_blank" rel="noopener">The code on GitHub</a></p>
  </div>
  </div>
 </main>
