@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catch a broadcast on Guerrilla Radio</title>
+<link rel="manifest" href="guerrilla-radio.webmanifest">
+<link rel="apple-touch-icon" href="guerrilla-radio-icon-192.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Guerrilla Radio">
+<style>
+:root{--bg:#ffffff;--ink:#15181c;--paper:#f1ebe3;--brick:#c4573c;--sky:#8fb3c9;--dim:#7c8590;--slot:#1c2127;--edge:#39414b}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;display:grid;place-items:center;padding:28px 0}
+main{width:min(92vw,560px);display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+h1{margin:0;font:800 clamp(28px,6.4vw,46px)/1.05 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.02em;text-wrap:balance}
+#stage{display:grid;grid-template-columns:1fr 30px;gap:12px;width:100%}
+#cols,.col{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%}
+/* on a wide screen two columns: the record, and the story with its button */
+@media (min-width:900px){
+ main{width:min(92vw,1100px)}
+ #cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+ #cols>.col:last-child{align-items:flex-start}
+ #story{margin:0}
+}
+#cover{display:block;width:100%;height:auto;aspect-ratio:1}
+#story{margin:-6px 0 0;text-align:left;font-size:15px;line-height:1.65;color:#2b3036}
+#story p{margin:0 0 .9em}
+#story p:last-child{margin:0}
+#story em{font-style:italic}
+#story a{color:#b3261e;text-decoration:underline;text-underline-offset:3px}
+#story a:hover{color:#15181c}
+#story b{font-weight:700;letter-spacing:.06em}
+/* the message, on a dark card under the record */
+#card{background:#15181c;color:var(--paper);border-radius:6px;padding:16px 20px 20px;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#card .head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #c0332b;padding-bottom:6px;margin-bottom:12px;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:#e0574d}
+#tape{margin:0;min-height:12em;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#tape .gap{color:#3d4550}
+#tape .gap.now{color:#e0574d;animation:pulse 1s ease-in-out infinite alternate}
+#tape .new{color:var(--sky)}
+#tape .cursor{display:inline-block;width:.6em;height:1.1em;margin-bottom:-.2em;background:var(--sky);animation:blink .8s steps(1) infinite}
+@keyframes pulse{from{opacity:.45}to{opacity:1}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#tape .gap.now,#tape .cursor{animation:none}}
+#spectrum{width:100%;height:110px;display:block}
+/* the listening, in the browser's own modal */
+dialog{width:min(94vw,620px);max-height:94vh;border:0;border-radius:10px;padding:22px 22px 18px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(15,17,20,.55)}
+dialog[open]{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+dialog .top{display:flex;justify-content:space-between;align-items:center;width:100%}
+dialog h2{margin:0;font:700 14px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em}
+dialog .x{appearance:none;border:0;background:none;font:400 28px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);cursor:pointer;padding:0 4px}
+dialog .x:hover,dialog .x:focus-visible{color:var(--brick);outline:none}
+#signal{display:flex;flex-direction:column;align-items:center;gap:8px}
+#signal .name{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;letter-spacing:.25em;color:var(--dim)}
+#signal .bars{flex:1;display:flex;flex-direction:column-reverse;gap:3px;width:100%}
+#signal .bars i{flex:1;align-self:center;width:calc(35% + var(--h)*65%);background:#e4e7eb;border-radius:2px;transition:background .25s}
+#signal .bars i.on{background:var(--c)}
+#what.found{color:#3f7aa0;font-weight:700;letter-spacing:.2em;animation:blink 1s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){#what.found{animation:none}}
+#what.complete{color:#1f9d4c;font-weight:700;letter-spacing:.2em;animation:blink 1s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){#what.complete{animation:none}}
+#what{margin:-8px 0 0;font-size:13px;color:var(--dim);min-height:1.5em}
+#go{margin-top:6px;appearance:none;border:2px solid var(--ink);background:transparent;color:var(--ink);font:700 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;padding:15px 44px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+#go:hover:not(:disabled),#go:focus-visible{background:var(--ink);color:#fff;outline:none}
+#go:disabled{opacity:.4;cursor:default}
+#status{margin:0;min-height:1.5em;color:#5d6570}
+#status.bad{color:#b3261e}
+/* how it works */
+a.how{font-size:13px;color:#5d6570;text-underline-offset:3px}
+a.how:hover,a.how:focus-visible{color:var(--ink);outline:none}
+/* how it works: the whole story, below the fold */
+#how{width:100%;max-width:46em;margin:12vh 0 6vh;padding-top:28px;border-top:2px solid var(--ink);text-align:left;scroll-margin-top:24px}
+#how h2{margin:0 0 18px;font:800 clamp(22px,4vw,30px)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.01em}
+#how .text{font-size:14px;line-height:1.7;color:#2b3036}
+#how h3{margin:26px 0 6px;font:700 12px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:var(--brick)}
+#how h3:first-child{margin-top:0}
+#how p{margin:0 0 .8em}
+#how ul{margin:0 0 .8em;padding-left:1.2em}
+#how li{margin:.25em 0}
+#how b{color:var(--ink)}
+#how a{color:#b3261e;text-underline-offset:3px}
+/* how to listen, in three steps; the first with the song on YouTube as a QR code */
+.steps{margin:0;padding:0;list-style:none;counter-reset:step;text-align:left;width:100%;display:flex;flex-direction:column;gap:12px}
+.steps>li{counter-increment:step;display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:14px;line-height:1.55;color:#2b3036}
+.steps>li::before{content:counter(step);width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:700 12px/24px ui-monospace,Menlo,Consolas,monospace;text-align:center;margin-top:-1px}
+.steps b{font-weight:700;letter-spacing:.04em}
+.song{display:flex;align-items:center;gap:12px;margin:8px 0 0}
+.song img{width:104px;height:104px;display:block;image-rendering:pixelated}
+.song a{color:#b3261e;text-underline-offset:3px;overflow-wrap:anywhere;font-size:13px}
+.more{margin:0;font-size:13px;line-height:1.6;color:#5d6570;text-align:left}
+.more a{color:var(--ink);text-underline-offset:3px}
+.more a:hover{color:#b3261e}
+</style>
+</head>
+<body>
+<main>
+ <h1>Catch a broadcast on Guerrilla Radio</h1>
+ <div id="cols">
+ <div class="col">
+ <img id="cover" src="guerrilla-radio-cover.jpg" width="1000" height="1000" alt="The Guerrilla Radio single, still in its shrink-wrap: a hand in a dark suit holding out a press card">
+ </div>
+ <div class="col">
+ <section id="story">
+  <p>This page has an encoder that decodes a message from an existing recorded music track (or any audio really), in this case Rage Against The Machine's <a href="https://www.youtube.com/watch?v=n6cBRx2Ie6A" target="_blank" rel="noopener">Guerrilla Radio</a>. In addition it is encrypted and requires a key (testing123).</p>
+ </section>
+ <ol class="steps">
+  <li><div>Open the song on your phone or in another browser tab:
+   <div class="song"><a href="https://www.youtube.com/watch?v=n6cBRx2Ie6A" target="_blank" rel="noopener"><img src="guerrilla-radio-qr.svg" width="104" height="104" alt="QR code for Guerrilla Radio on YouTube"></a><a href="https://www.youtube.com/watch?v=n6cBRx2Ie6A" target="_blank" rel="noopener">youtube.com/watch?v=n6cBRx2Ie6A</a></div></div></li>
+  <li><div>Press <b>Receive the broadcast</b> and allow access to the microphone.</div></li>
+  <li><div>Play the song from the start, and watch the message come through.</div></li>
+ </ol>
+ <button id="go" disabled>RECEIVE THE BROADCAST</button>
+ <p class="more"><a class="how" href="#how">How does this work?</a> · <a href="https://github.com/janit/guerrilla-radio" target="_blank" rel="noopener">The code on GitHub</a></p>
+ <p class="more">A message can be more than text: <a href="../thriftshop/">A message from the thrift shop</a> hides a little program, a scroller with its own tune, in <i>Thrift Shop</i>.</p>
+ </div>
+ </div>
+ <section id="how" aria-labelledby="how-name">
+ <h2 id="how-name">How does this work?</h2>
+ <div class="text">
+   <h3>EVERYTHING RUNS IN YOUR BROWSER</h3>
+   <p>Listening happens on your own device: the codec runs in the browser as WebAssembly, and the secret key is handled by the browser's own cryptography. Nothing is sent to a server, no account is needed, and once the page has loaded it works offline too.</p>
+   <h3>THE SONG IS NEVER CHANGED</h3>
+   <p>Most hidden messages are added to a sound. Here nothing is added: the song stays exactly as it was released. What carries the message is a small file, the <b>encoder</b> (about 150 KB), made from the song and the message together. It says how to read the message out of the song as it plays. To get the message you need three things: the encoder, the secret key, and the song itself.</p>
+   <h3>HOW THE SONG IS READ</h3>
+   <p>The page listens to the song between 400 and 8000 Hz, split into many narrow bands, in steps of about 43 milliseconds. In each step it notes, for every band, whether the sound rose or fell from the first half of the step to the second. That pattern of rises and falls is what any copy of the song shares, whether it comes from a file, YouTube or a phone speaker across the room.</p>
+   <p>When a broadcast is made, the encoder records how each band moves in each step, and how to turn those movements into the message's bits. The song does the rest: when it plays, its own movements spell out the message.</p>
+   <h3>FRAMES AND PIECES</h3>
+   <ul>
+    <li>The message is cut into <b>pieces</b> of up to 63 characters. Each piece is carried by a <b>frame</b>: 12 seconds of the song.</li>
+    <li>Every frame starts with a short <b>sync word</b> that lets the listener find where frames begin, even if the song plays up to 6 % fast or slow.</li>
+    <li>The bits are protected by an <b>error-correcting code</b>, so a frame survives some noise.</li>
+    <li>The first frame starts 10 seconds into the song. The pieces then follow one another, round and round to the end of the song, so a piece missed once comes round again. The first piece is sent twice in a row, since it is the one most often missed.</li>
+    <li>Each piece can be read as soon as its frame has been heard, which is why the text appears bit by bit.</li>
+   </ul>
+   <h3>THE SONG IS PART OF THE KEY</h3>
+   <p>Each frame is scrambled with a key that only the song can give: the answers to questions such as “is this band louder here than there?” The encoder holds the questions but not the answers. Without the song the encoder is just noise.</p>
+   <h3>THE SECRET KEY</h3>
+   <p>On top of that, the encoder is locked with the secret key: it is encrypted with AES-256, using a key made from your secret key by a deliberately slow hash (PBKDF2, 400 000 rounds). A wrong key does not open it, and there is no way to check guesses quickly.</p>
+   <h3>THE CARRIER</h3>
+   <p>The encoder also keeps a fingerprint of the song's first 10 seconds. It holds nothing of the message, but it lets the page recognise the song within about two seconds and show <b>CARRIER FOUND</b>, long before the first piece has been heard.</p>
+   <h3>THE SIGNAL METER</h3>
+   <ul>
+    <li><b>tuning in…</b> how well the sound matches the song's opening.</li>
+    <li><b>CARRIER FOUND</b> the opening was recognised.</li>
+    <li><b>searching</b> how often the sound looks like the start of a frame: the right song gives many, other sound almost none.</li>
+    <li><b>locked on the song</b> how cleanly each step heard matches what the encoder expects there, averaged over the last second.</li>
+    <li><b>TRANSMISSION COMPLETE</b> every piece is in and the message checks out.</li>
+   </ul>
+   <h3>WHAT WORKS BEST</h3>
+   <p>Busy, loud, steady music: rock, hip hop and dance carry a message well, and quiet ballads poorly. Play the song from its start, at a good volume, near the microphone, and keep the room quiet. A 3.5-minute song carries up to about 900 characters, or about 430 if every piece is to come round at least twice.</p>
+   <h3>MORE THAN TEXT</h3>
+   <p>A message does not have to be text: it can be a file, or a small program. <a href="../thriftshop/">A message from the thrift shop</a> hides a cracktro, a scroller with its own tune, in Macklemore &amp; Ryan Lewis's <i>Thrift Shop</i>. It comes in 15 pieces that fill in the cover like a jigsaw, and runs once every piece is in.</p>
+   <h3>THE CODE</h3>
+   <p>Everything here is open source under the MIT license: the codec (Rust, compiled to WebAssembly), the JavaScript that drives it and this page. <a href="https://github.com/janit/guerrilla-radio" target="_blank" rel="noopener">See it on GitHub</a>.</p>
+  </div>
+ </section>
+</main>
+<dialog id="radio" aria-labelledby="radio-name">
+ <div class="top"><h2 id="radio-name">RECEIVING</h2><button class="x" id="close" aria-label="Close and stop listening">×</button></div>
+ <div id="stage">
+  <div id="card"><div class="head"><span>GUERRILLA RADIO</span><span>✕</span></div><p id="tape" aria-live="polite" aria-label="the message, as it comes in"></p></div>
+  <div id="signal" role="meter" aria-label="signal" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="bars"></span><span class="name">SIGNAL</span></div>
+ </div>
+ <p id="what">not listening</p>
+ <canvas id="spectrum" aria-hidden="true"></canvas>
+ <p id="status">Opening…</p>
+ <a class="how" href="#how">How does this work?</a>
+</dialog>
+<script type="module">
+import {Encoder,RATE,resampler} from '../muzak.js'
+
+// This page is for one song and one message, and opens its encoder with its keyword: the song is the lock.
+// The encoder is open: each piece of the text can be read as soon as its frame of the song is heard, so the text
+// comes in piece by piece, each typed in where it belongs. Nothing heard is kept: every visit starts blank.
+const FILE='guerrilla-radio.muzak.wasm',KEYWORD='testing123'
+const $=id=>document.getElementById(id),go=$('go')
+const say=(text,bad)=>{$('status').textContent=text;$('status').classList.toggle('bad',!!bad)}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const untext=new TextDecoder()
+let encoder=null,ear=null,session=null,store='',whole=false
+
+// ---------------------------------------------------------------- the text, piece by piece
+// Each piece is the note's bytes as they were: the first starts with the note's kind ("t"), the last ends in its
+// CRC-32. A piece not heard yet shows as dots, as long as a piece is; the one the song is on now pulses.
+const tape={
+ n:0,shown:[],typing:new Map(),now:-1,size:62,
+ setup(n){this.n=n;this.shown=Array(n).fill(null);this.typing.clear();this.draw()},
+ text(i,bytes){
+  let b=bytes
+  if(i===0)b=b.subarray(1)
+  if(i===this.n-1)b=b.subarray(0,Math.max(0,b.length-4))
+  return untext.decode(b)
+ },
+ set(pieces,now,instant){
+  this.now=now
+  pieces.forEach((p,i)=>{
+   if(!p||this.shown[i]!==null||this.typing.has(i))return
+   this.size=Math.max(this.size,p.length)
+   const t=this.text(i,p)
+   if(instant||reduced)this.shown[i]=t
+   else this.typing.set(i,{text:t,at:0})
+  })
+  this.draw()
+ },
+ step(){
+  if(!this.typing.size)return
+  for(const [i,t] of this.typing){
+   t.at=Math.min(t.text.length,t.at+2)
+   if(t.at>=t.text.length){this.shown[i]=t.text;this.typing.delete(i)}
+  }
+  this.draw()
+ },
+ draw(){
+  const box=$('tape');box.textContent=''
+  if(!this.n)return
+  for(let i=0;i<this.n;i++){
+   const span=document.createElement('span')
+   if(this.shown[i]!==null)span.textContent=this.shown[i]
+   else if(this.typing.has(i)){
+    const t=this.typing.get(i)
+    span.className='new';span.textContent=t.text.slice(0,t.at)
+    const c=document.createElement('span');c.className='cursor';span.append(c)
+   }else{
+    span.className='gap'+(i===this.now?' now':'')
+    span.textContent='·'.repeat(i===this.n-1?Math.max(8,this.size>>1):this.size)
+   }
+   box.append(span)
+  }
+ },
+}
+setInterval(()=>tape.step(),50)
+
+// ---------------------------------------------------------------- the spectrum, 30 Hz to 16 kHz
+// The codec listens between 400 Hz and 8 kHz: that part is drawn in colour
+const spectrum={
+ look:null,bins:null,peaks:new Float32Array(160),top:-60,
+ follow(look){this.look=look;this.bins=new Float32Array(look.frequencyBinCount)},
+ rest(){this.look=null},
+ draw(){
+  const cv=$('spectrum'),g=cv.getContext('2d'),dpr=devicePixelRatio||1,W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr)
+  if(!W||!H)return
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  g.clearRect(0,0,W,H)
+  const n=this.peaks.length,gap=Math.max(1,Math.round(2*dpr)),bw=(W-gap*(n-1))/n
+  if(this.look)this.look.getFloatFrequencyData(this.bins)
+  const rate=this.look?this.look.context.sampleRate:RATE,size=this.bins?this.bins.length:1
+  // the scale follows the loudest sound lately, so the shape shows however loud the sound is: 60 dB from the top
+  if(this.look){let m=-140;for(let k=0;k<size;k++)m=Math.max(m,this.bins[k]);this.top=Math.max(m,this.top-0.08,-100)}
+  for(let i=0;i<n;i++){
+   const lo=30*Math.pow(16000/30,i/n),hi=30*Math.pow(16000/30,(i+1)/n)
+   let level=0
+   if(this.look){
+    const a=Math.floor(lo/(rate/2)*size),b=Math.max(a+1,Math.ceil(hi/(rate/2)*size))
+    let m=-140;for(let k=a;k<b&&k<size;k++)m=Math.max(m,this.bins[k])
+    level=Math.max(0,Math.min(1,(m-this.top+60)/60))
+   }
+   this.peaks[i]=Math.max(level,this.peaks[i]-0.012)
+   const heard=lo>=400&&hi<=8000,x=i*(bw+gap),bh=Math.max(2*dpr,level*H),mix=i/(n-1)
+   g.fillStyle=heard?`rgb(${196+(143-196)*mix|0},${87+(179-87)*mix|0},${60+(201-60)*mix|0})`:'#d3d8de'
+   g.fillRect(x,H-bh,bw,bh)
+   if(this.peaks[i]>0.01){g.fillStyle=heard?'#15181c':'#a3abb5';g.fillRect(x,H-Math.max(2*dpr,this.peaks[i]*H)-2*dpr,bw,2*dpr)}
+  }
+ },
+}
+requestAnimationFrame(function frame(){spectrum.draw();requestAnimationFrame(frame)})
+
+// ---------------------------------------------------------------- the signal: whether the song is heard, between the pieces
+// Before a piece is read: how much of what is heard stands out as the start of a frame of the song. Once one has
+// been read, the page knows where in the song it is and checks every symbol after it against the score.
+const meter={
+ bars:[],
+ setup(){
+  const box=document.querySelector('#signal .bars')
+  for(let i=0;i<12;i++){const b=document.createElement('i');b.style.setProperty('--h',i/11);box.append(b);this.bars.push(b)}
+ },
+ show(level,colour,text){
+  const lit=Math.round(Math.max(0,Math.min(1,level))*this.bars.length)
+  this.bars.forEach((b,i)=>{b.classList.toggle('on',i<lit);b.style.setProperty('--c',colour)})
+  $('what').textContent=text
+  $('what').classList.toggle('found',text==='CARRIER FOUND')
+  $('signal').setAttribute('aria-valuenow',level.toFixed(2));$('signal').setAttribute('aria-valuetext',text)
+ },
+ idle(){if(whole)return this.complete();this.show(0,'','not listening')},
+ // the whole message is in: every bar lit green, and the line under it blinks
+ complete(){this.show(1,'#1f9d4c','TRANSMISSION COMPLETE');$('what').classList.add('complete')},
+ heard(state,seconds){
+  if(state.signal>=0)return this.show(state.signal,'#3f7aa0',state.signal>.3?'locked on the song: reading it':'locked on the song, but faintly')
+  // the song's opening says it is there long before the first piece of the message comes
+  if(state.pinged&&state.place<0)return this.show(.5,'#3f7aa0','CARRIER FOUND')
+  if(state.ping>=0&&seconds<25)return this.show(state.ping,'#9aa3ad','tuning in…')
+  if(seconds<encoder.frameSeconds+1)return this.show(seconds/(encoder.frameSeconds+1),'#9aa3ad',`filling the ear: ${Math.ceil(encoder.frameSeconds+1-seconds)} s`)
+  const s=state.searching
+  this.show(s,'#c4573c',s>=.75?'hears the song: a piece should come soon':s>=.45?'hears something like the song':'searching: the song is not heard')
+ },
+}
+meter.setup()
+
+// ---------------------------------------------------------------- nothing is kept: every visit starts blank
+function save(){}
+// the song carries the pieces in order, round and round: the frame heard last says which piece is next
+function update(state,instant){
+ const next=state.level>0&&state.place>=0?(state.place+1)%state.count:-1
+ tape.set(ear.pieces()||[],next,instant)
+}
+
+async function open(){
+ if(!window.isSecureContext||!crypto.subtle)throw new Error('this page needs to be opened on this computer or over https')
+ const e=await Encoder.open(new Uint8Array(await fetch(FILE).then(r=>r.arrayBuffer())))
+ if(!await e.unlock(KEYWORD))throw new Error('the encoder does not open')
+ encoder=e;ear=e.listener();store='muzak pieces '+await e.mark()
+ tape.setup(e.parts)
+ try{localStorage.removeItem(store)}catch{}
+ const state=ear.feed(new Float32Array(0))
+ update(state,true)
+ go.disabled=false
+ if(state.note)return done()
+ say('Play the song out loud.')
+}
+
+function done(){
+ whole=true
+ tape.now=-1;tape.draw()
+ meter.complete()
+ say('')
+}
+
+// the button opens the modal and starts listening; closing the modal (its ×, or Escape) stops it
+const radio=$('radio')
+$('close').onclick=()=>radio.close()
+radio.addEventListener('close',()=>{if(session)session.stop()})
+go.onclick=()=>{
+ radio.showModal()
+ if(session||whole)return
+ // the sound has to be started in the tap itself, or Safari keeps it paused
+ let ctx
+ try{ctx=new AudioContext();ctx.resume()}catch(e){return say('Could not listen: this browser has no Web Audio ('+e.message+')',true)}
+ listen(ctx).catch(e=>{if(session)session.stop();else ctx.close();say('Could not listen: '+(e.name==='NotAllowedError'?'the microphone was not allowed. Allow it for this site in the browser\'s settings.':(e.name||'')+' '+e.message),true)})
+}
+
+async function listen(ctx){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('this browser gives no microphone here')
+ const off={echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{...off,channelCount:1}})
+ if(ctx.state!=='running')await ctx.resume()
+ // the codec hears 48 kHz; the browser records at its own rate
+ const toRate=resampler(ctx.sampleRate,RATE)
+ const code='registerProcessor("tap",class extends AudioWorkletProcessor{process(i){if(i[0]&&i[0][0])this.port.postMessage(i[0][0].slice(0));return true}})'
+ await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})))
+ const tap=new AudioWorkletNode(ctx,'tap',{channelCount:1,channelCountMode:'explicit',numberOfOutputs:1,outputChannelCount:[1]}),mic=ctx.createMediaStreamSource(stream)
+ // Apple's engine (Safari, and every browser on an iPhone) only runs what leads to the speaker: there the tap's
+ // output does, silently. Elsewhere it need not, and a computer with no speaker would fail.
+ if(/^Apple/.test(navigator.vendor||''))tap.connect(new GainNode(ctx,{gain:0})).connect(ctx.destination)
+ const look=new AnalyserNode(ctx,{fftSize:8192,smoothingTimeConstant:.6})
+ const waiting=[]
+ let heard=0,loud=0,timer=null,have=-1
+ tap.port.onmessage=e=>waiting.push(e.data)
+ mic.connect(tap);mic.connect(look);spectrum.follow(look)
+ session={stop(text){clearInterval(timer);spectrum.rest();mic.disconnect();tap.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close();session=null;meter.idle();tape.now=-1;tape.draw();if(text)say(text)}}
+ say('Listening… play the song.')
+ timer=setInterval(()=>{
+  if(!waiting.length||!session)return
+  let block=new Float32Array(waiting.reduce((a,b)=>a+b.length,0))
+  let at=0
+  for(const b of waiting.splice(0))block.set(b,at),at+=b.length
+  block=toRate(block)
+  if(!block.length)return
+  for(const v of block)loud=Math.max(loud*0.99995,Math.abs(v))
+  heard+=block.length
+  const state=ear.feed(block)
+  update(state)
+  meter.heard(state,heard/RATE)
+  if(state.have!==have){have=state.have;save()}
+  if(state.note&&!whole){done();return session.stop()}
+  const s=Math.floor(heard/RATE)
+  say(state.place>=0?`Hearing it: ${state.have} of ${state.count} pieces`+(state.level?'':' (lost it for now)')
+   :state.pinged?'Carrier found. Keep the song playing.'
+   :loud<0.003&&s>3?'Nothing but silence so far. Is the sound on?'
+   :s>30?'Listening… the song has not been heard yet.':'Listening… play the song.')
+ },250)
+}
+
+document.querySelector('#radio a.how').onclick=()=>radio.close()
+open().catch(e=>say('Could not open: '+e.message,true))
+// kept for use without a network, and installable as an app
+if('serviceWorker' in navigator)navigator.serviceWorker.register('guerrilla-radio-sw.js').catch(()=>{})
+</script>
+</body>
+</html>

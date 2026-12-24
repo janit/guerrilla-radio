@@ -1,0 +1,17 @@
+{
+  "name": "guerrilla-radio",
+  "version": "1.0.0",
+  "description": "Hide a message in an unchanged song, and read it back by listening to the song.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "homepage": "https://crickets.256.fi/guerrilla-radio/",
+  "scripts": {
+    "start": "node serve.mjs",
+    "build": "./build.sh",
+    "test": "node --test test/roundtrip.mjs test/speeds.mjs test/others.mjs test/programs.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

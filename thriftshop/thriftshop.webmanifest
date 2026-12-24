@@ -1,0 +1,14 @@
+{
+ "name": "A message from the thrift shop",
+ "short_name": "Thrift shop",
+ "description": "Play the song to it, and it finds the message hidden for it.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {"src": "thriftshop-icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "thriftshop-icon-512.png", "sizes": "512x512", "type": "image/png"}
+ ]
+}

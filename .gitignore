@@ -1,0 +1,6 @@
+target
+.DS_Store
+node_modules
+*.wav
+*.mp3
+dist
